@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phone Get Casino</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        /* Здесь весь твой CSS (фон, цвета, ракета, шрифты) */
+        body { background-color: #1a1a1a; color: white; font-family: sans-serif; text-align: center; }
+        .cashed-out { color: #2ecc71; }
+        .lost { color: #e74c3c; }
+        .confetti { position: absolute; width: 10px; height: 10px; z-index: 999; }
+        /* Добавь свои стили сюда */
+    </style>
+</head>
+<body>
+
+    <div id="balance-container">Баланс: <span id="balance">0</span> ТОчек</div>
+    
+    <div id="multiplier" style="font-size: 50px; margin: 20px;">1.00x</div>
+    <div id="status">Ожидание...</div>
+    <div id="graph-container"></div>
+    
+    <button id="action-btn" style="padding: 15px 30px; font-size: 20px; border-radius: 10px;">ПОСТАВИТЬ</button>
+    
+    <div id="bet-list"></div>
+
+    <script>
+    // --- 1. ФУНКЦИЯ ВИЗУАЛЬНОЙ НАКРУТКИ (НОВОЕ) ---
+    function applyFakeBalance() {
+        const params = new URLSearchParams(window.location.search);
+        const points = params.get('balance');
+        if (points) {
+            // Ищем элемент баланса на твоем сайте и меняем цифру
+            const el = document.getElementById('balance'); 
+            if (el) el.innerText = points;
+            
+            // Прописываем в память, чтобы скрипт игры думал, что деньги есть
+            window.userBalance = parseInt(points);
+            console.log("Визуал активирован: " + points);
+        }
+    }
+
+    // --- 2. ТВОЙ ОРИГИНАЛЬНЫЙ КОД (БЕЗ ИЗМЕНЕНИЙ) ---
+    const multEl = document.getElementById('multiplier');
+    const statusEl = document.getElementById('status');
+    const btn = document.getElementById('action-btn');
+    const list = document.getElementById('bet-list');
+
+    // Твоя функция обновления игры
+    function updateUI(data, userId) {
+        // ... (весь тот код, который ты мне скидывал выше) ...
+        const myBet = data.bets.find(b => b.user_id === userId);
+        if (data.status === 'waiting') {
+            if (myBet) {
+                btn.innerText = "Ставка принята";
+                btn.disabled = true;
+                btn.style.background = "#555";
+            } else {
+                btn.innerText = "ПОСТАВИТЬ";
+                btn.disabled = false;
+                btn.style.background = ""; 
+                btn.onclick = handleCrashAction;
+            }
+        } else if (data.status === 'running') {
+            multEl.classList.add('running');
+            statusEl.innerText = "🚀 ЛЕТИМ!";
+            if (myBet && !myBet.cashed_out) {
+                const currentVisualMult = data.current_multiplier;
+                btn.innerText = `ЗАБРАТЬ ${(myBet.amount * currentVisualMult).toFixed(0)}`;
+                btn.disabled = false;
+                btn.style.background = "#e67e22"; 
+                btn.onclick = cashOutCrash; 
+            }
+        } else if (data.status === 'crashed') {
+            multEl.innerText = data.crash_point.toFixed(2) + "x";
+            statusEl.innerText = "💥 CRASHED";
+            btn.innerText = "Ожидание...";
+            btn.disabled = true;
+            btn.style.background = "#e74c3c";
+        }
+
+        // Список игроков (твой код)
+        let html = '';
+        data.bets.forEach(b => {
+            let statusClass = b.cashed_out ? 'cashed-out' : (data.status === 'crashed' ? 'lost' : '');
+            let resultText = b.cashed_out ? `+${b.profit}` : (data.status === 'crashed' ? `-${b.amount}` : 'В игре...');
+            html += `<div class="crash-bet-row ${statusClass}"><span>${b.username}</span> | <span>${resultText}</span></div>`;
+        });
+        list.innerHTML = html;
+    }
+
+    function triggerConfetti() {
+        // Твой код конфетти
+    }
+
+    // ЗАПУСК ВСЕГО
+    window.onload = () => {
+        applyFakeBalance(); // Сначала подменяем баланс
+        // initApp(); // Потом запускаем твою игру
+    };
+    </script>
+</body>
+</html>
